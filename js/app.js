@@ -201,7 +201,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
 
     let pts = 0;
     // tamano: mas de 1 m suma bastante
-    pts += sizeH >= 2 ? 2.5 : sizeH >= 1.5 ? 2 : sizeH > 1 ? 1.5 : sizeH >= 0.7 ? 0.7 : sizeH >= 0.4 ? 0.3 : 0;
+    pts += sizeH >= 2 ? 2.5 : sizeH > 1.5 ? 1.5 : sizeH >= 0.7 ? 0.7 : sizeH >= 0.4 ? 0.3 : 0;
     if (isNum(s.max) && sizeH > s.max * 1.6) pts -= 0.7;                       // demasiado grande para el spot
     // energia: mas de 100 kJ suma, a partir de 1000 mucho
     pts += !isNum(kj) ? 0 : kj >= 1000 ? 1.5 : kj >= 500 ? 1.1 : kj >= 250 ? 0.8 : kj >= 100 ? 0.5 : 0;
