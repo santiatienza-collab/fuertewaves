@@ -65,11 +65,14 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
 
   async function getForecast(spot) {
     const raw = await cached('fc:' + spot.lat + ',' + spot.lon, 20 * 60e3, async () => {
-      const m = (await getJSON(
-        'https://marine-api.open-meteo.com/v1/marine?latitude=' + spot.lat + '&longitude=' + spot.lon +
+      // oleaje: ECMWF WAM (IFS-Wave). ECMWF solo da oleaje total (sin swell separado); si faltara, respaldo NOAA GFS Wave
+      const marineURL = (model) => 'https://marine-api.open-meteo.com/v1/marine?latitude=' + spot.lat + '&longitude=' + spot.lon +
         '&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,' +
         'secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction' +
-        '&models=ncep_gfswave016&forecast_days=7&timezone=' + TZ)).hourly;
+        '&models=' + model + '&forecast_days=7&timezone=' + TZ;
+      let m = null;
+      try { m = (await getJSON(marineURL('ecmwf_wam'))).hourly; } catch (e) { m = null; }
+      if (!m || !m.wave_height || !m.wave_height.some((v) => v !== null && v !== undefined)) m = (await getJSON(marineURL('ncep_gfswave016'))).hourly;
       let w = null;
       try {
         w = (await getJSON(
