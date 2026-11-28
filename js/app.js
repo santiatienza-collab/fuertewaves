@@ -65,14 +65,14 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
 
   async function getForecast(spot) {
     const raw = await cached('fc:' + spot.lat + ',' + spot.lon, 20 * 60e3, async () => {
-      // oleaje: ECMWF WAM (IFS-Wave). ECMWF solo da oleaje total (sin swell separado); si faltara, respaldo NOAA GFS Wave
+      // oleaje: NOAA GFS Wave (con swell principal y secundario); si faltara, respaldo ECMWF WAM (solo oleaje total)
       const marineURL = (model) => 'https://marine-api.open-meteo.com/v1/marine?latitude=' + spot.lat + '&longitude=' + spot.lon +
         '&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,' +
         'secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction' +
         '&models=' + model + '&forecast_days=7&timezone=' + TZ;
       let m = null;
-      try { m = (await getJSON(marineURL('ecmwf_wam'))).hourly; } catch (e) { m = null; }
-      if (!m || !m.wave_height || !m.wave_height.some((v) => v !== null && v !== undefined)) m = (await getJSON(marineURL('ncep_gfswave016'))).hourly;
+      try { m = (await getJSON(marineURL('ncep_gfswave016'))).hourly; } catch (e) { m = null; }
+      if (!m || !m.wave_height || !m.wave_height.some((v) => v !== null && v !== undefined)) m = (await getJSON(marineURL('ecmwf_wam'))).hourly;
       let w = null;
       try {
         w = (await getJSON(
@@ -129,7 +129,10 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
   const swellDir = (h) => (isNum(h.swellDir) ? h.swellDir : h.waveDir);
   const swellH = (h) => (isNum(h.swellH) ? h.swellH : h.waveH);
   const swellP = (h) => (isNum(h.swellP) ? h.swellP : h.waveP);
+  /* Energia total: suma de la de cada tren de olas (swell principal + secundario). Un swell largo secundario aporta mucha. */
   function energyKj(h) {
+    const parts = [[swellH(h), swellP(h)], [h.swell2H, h.swell2P]].filter((c) => isNum(c[0]) && isNum(c[1]));
+    if (parts.length && isNum(h.swellH)) return 1.9625 * parts.reduce((t, c) => t + c[0] * c[0] * c[1] * c[1], 0);
     const a = isNum(h.waveH) ? h.waveH : swellH(h), p = swellP(h);
     return isNum(a) && isNum(p) ? 1.9625 * a * a * p * p : NaN;
   }
