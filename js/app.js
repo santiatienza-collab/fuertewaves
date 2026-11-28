@@ -188,6 +188,9 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
       pts += kn < 4 ? 1.4 : dirPts * spd;                                      // sin viento (glassy) suma, pero menos que offshore perfecto
       if (ty === 'onshore' && !good && kn >= 8) pts -= 0.8;
       if (isNum(h.gustKn) && h.gustKn - kn > 12) pts -= 0.3;
+      // castigo real por viento excesivo (aunque venga de la direccion ideal): estropea la ola
+      const top = Math.max(kn, isNum(h.gustKn) ? h.gustKn * 0.85 : 0);
+      pts -= top >= 35 ? 3 : top >= 30 ? 2 : top >= 25 ? 1 : 0;
     } else pts += 0.6;
     // marea
     const ts = tideScore(h.time, s.tide);
