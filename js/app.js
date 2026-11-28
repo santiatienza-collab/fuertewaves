@@ -153,45 +153,46 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     const d = n < r[0] ? r[0] - n : n > r[1] ? n - r[1] : 0;
     return 1 - 0.6 * lerp01(d, 0, 0.5);
   }
+  /* Puntuacion 1-10 por SUMA de puntos. Un 9-10 exige todo casi perfecto:
+     tamano (hasta 2.5) + energia kJ (1.5) + periodo (2) + direccion del swell (2) + viento (2) + marea (+-). */
   function score(h, s) {
-    // oleaje: se elige entre swell principal y secundario el que mas energia util aporta al spot
     const comps = [[swellH(h), swellP(h), swellDir(h)], [h.swell2H, h.swell2P, h.swell2Dir]].filter((c) => isNum(c[0]) && isNum(c[1]) && c[0] > 0.2);
     if (!comps.length) return 1;
-    const align = (dir) => (isNum(dir) ? 1 - 0.85 * lerp01(angDiff(dir, s.swell), 30, 120) : 0.5);
+    const swellPts = (dir) => { if (!isNum(dir)) return 0; const d = angDiff(dir, s.swell); return d <= 15 ? 2 : d <= 30 ? 1.5 : d <= 50 ? 0.8 : d <= 75 ? 0.3 : 0; };
     let best = null;
     comps.forEach((c) => {
-      const e = c[0] * c[0] * c[1] * align(c[2]) * (isNum(c[2]) && angDiff(c[2], s.facing) > 105 ? 0.3 : 1);   // swell que llega de espaldas a la costa: casi no entra
-      if (!best || e > best.e) best = { e, h: c[0], p: c[1], d: c[2] };
+      const back = isNum(c[2]) && angDiff(c[2], s.facing) > 105;   // llega de espaldas a la costa: casi no entra
+      const e = c[0] * c[0] * c[1] * (swellPts(c[2]) + 0.2) * (back ? 0.3 : 1);
+      if (!best || e > best.e) best = { e, h: c[0], p: c[1], d: c[2], back };
     });
-    const size = best.h, period = best.p;
-    // tamano util en el spot: el swell fuera de ventana pierde altura
-    const effSize = size * (0.5 + 0.5 * align(best.d));
-    const sizeScore = effSize < s.min ? Math.max(0, effSize / s.min) : effSize <= s.max ? 1 : Math.max(0.2, s.max / effSize);
-    const periodScore = 0.2 + 0.8 * lerp01(period, 6, 13);
-    const swellScore = align(best.d);
-    const windKnown = isNum(h.windKn) && isNum(h.windDir);
-    let windScore = 0.6;
-    if (windKnown) {
-      const kn = h.windKn, ty = windType(h.windDir, kn, s.facing);
-      const diff = angDiff(h.windDir, s.wind);
-      const dirScore = 1 - 0.8 * lerp01(diff, 25, 120);
-      // el offshore tolera mas viento; el onshore y el lateral arruinan la ola antes
-      const speed = ty === 'offshore'
-        ? (kn < 15 ? 1 : kn < 22 ? 0.75 : kn < 30 ? 0.45 : 0.2)
-        : ty === 'cross'
-          ? (kn < 8 ? 0.9 : kn < 14 ? 0.6 : kn < 20 ? 0.35 : 0.15)
-          : (kn < 6 ? 0.85 : kn < 10 ? 0.5 : kn < 16 ? 0.3 : 0.12);
-      windScore = kn < 4 ? 0.95 : dirScore * speed;
-      if (isNum(h.gustKn) && h.gustKn - kn > 12) windScore *= 0.85;
-    }
-    const f = (x) => clamp(x, 0.05, 1);
-    const tide = tideScore(h.time, s.tide);
-    const total = Math.pow(f(sizeScore), 0.3) * Math.pow(f(windScore), 0.28) * Math.pow(f(periodScore), 0.2) * Math.pow(f(swellScore), 0.2) * Math.pow(f(tide), 0.12);
-    const base = 1 + 9 * Math.pow(total, 1.5);
-    // bonus: condiciones realmente alineadas (swell + viento + tamano util)
-    const aligned = windKnown ? Math.min(swellScore, windScore, f(sizeScore)) : 0;
-    const bonus = aligned >= 0.65 ? 1.5 * aligned + (effSize >= 1 ? Math.min(1.5, 0.5 * effSize) * aligned : 0) : 0;
-    return clamp(Math.floor(base + bonus), 1, 10);
+    const wave = isNum(h.waveH) ? h.waveH : best.h;
+    const sizeH = best.back ? wave * 0.5 : wave;
+    const kj = energyKj(h);
+
+    let pts = 0;
+    // tamano: mas de 1 m suma bastante
+    pts += sizeH >= 2 ? 2.5 : sizeH >= 1.5 ? 2 : sizeH > 1 ? 1.5 : sizeH >= 0.7 ? 0.7 : sizeH >= 0.4 ? 0.3 : 0;
+    if (isNum(s.max) && sizeH > s.max * 1.6) pts -= 0.7;                       // demasiado grande para el spot
+    // energia: mas de 100 kJ suma, a partir de 1000 mucho
+    pts += !isNum(kj) ? 0 : kj >= 1000 ? 1.5 : kj >= 500 ? 1.1 : kj >= 250 ? 0.8 : kj >= 100 ? 0.5 : 0;
+    // periodo: mas de 10 s suma
+    pts += best.p >= 14 ? 2 : best.p >= 12 ? 1.6 : best.p > 10 ? 1.2 : best.p >= 8 ? 0.5 : 0;
+    // direccion del swell: cuanto mas cerca de la ideal, mas suma (aproximada, menos)
+    pts += best.back ? 0 : swellPts(best.d);
+    // viento: direccion cercana a la ideal y poca fuerza; onshore resta
+    if (isNum(h.windKn) && isNum(h.windDir)) {
+      const kn = h.windKn, d = angDiff(h.windDir, s.wind), ty = windType(h.windDir, kn, s.facing);
+      const dirPts = d <= 20 ? 2 : d <= 40 ? 1.3 : d <= 65 ? 0.6 : d <= 90 ? 0.15 : 0;
+      const good = ty === 'offshore' || d <= 40;   // viento en la direccion ideal del spot: se trata como bueno
+      const spd = good ? (kn < 16 ? 1 : kn < 24 ? 0.7 : 0.35) : (kn < 8 ? 1 : kn < 14 ? 0.65 : kn < 20 ? 0.4 : 0.2);
+      pts += kn < 4 ? 1.4 : dirPts * spd;                                      // sin viento (glassy) suma, pero menos que offshore perfecto
+      if (ty === 'onshore' && !good && kn >= 8) pts -= 0.8;
+      if (isNum(h.gustKn) && h.gustKn - kn > 12) pts -= 0.3;
+    } else pts += 0.6;
+    // marea
+    const ts = tideScore(h.time, s.tide);
+    pts += (ts - 1) * 1.2 + (ts === 1 && s.tide && s.tide !== 'all' && tideNorm(h.time) !== null ? 0.3 : 0);
+    return clamp(Math.round(pts), 1, 10);
   }
   const scoreColor = (s) => (s <= 3 ? '#EF9A9A' : s <= 6 ? '#FFE082' : '#A5D6A7');
   const windColor = (ty) => ({ offshore: '#66BB6A', cross: '#FFCA28', onshore: '#EF5350', calm: '#81C784' }[ty]);
