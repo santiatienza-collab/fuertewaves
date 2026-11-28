@@ -130,6 +130,8 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
   /* ------------------------------------------------------------------ puntuacion (misma logica que la app) */
   const swellDir = (h) => (isNum(h.swellDir) ? h.swellDir : h.waveDir);
   const swellH = (h) => (isNum(h.swellH) ? h.swellH : h.waveH);
+  // periodo dominante mostrado (el del oleaje total, como en otras webs de surf); si falta, el del swell principal
+  const shownP = (h) => (isNum(h.waveP) ? h.waveP : swellP(h));
   const swellP = (h) => (isNum(h.swellP) ? h.swellP : h.waveP);
   /* Energia total: suma de la de cada tren de olas (swell principal + secundario). Un swell largo secundario aporta mucha. */
   function energyKj(h) {
@@ -205,7 +207,8 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     // energia: mas de 100 kJ suma, a partir de 1000 mucho
     pts += !isNum(kj) ? 0 : kj >= 1000 ? 1.5 : kj >= 500 ? 1.1 : kj >= 250 ? 0.8 : kj >= 100 ? 0.5 : 0;
     // periodo: mas de 10 s suma
-    pts += best.p >= 14 ? 2 : best.p >= 12 ? 1.6 : best.p > 10 ? 1.2 : best.p >= 8 ? 0.5 : 0;
+    const per = isNum(h.waveP) ? Math.max(best.p, h.waveP) : best.p;   // periodo dominante
+    pts += per >= 14 ? 2 : per >= 12 ? 1.6 : per > 10 ? 1.2 : per >= 8 ? 0.5 : 0;
     // direccion del swell: cuanto mas cerca de la ideal, mas suma (aproximada, menos)
     pts += best.back ? 0 : swellPts(best.d);
     // viento: direccion cercana a la ideal y poca fuerza; onshore resta
@@ -265,7 +268,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     const sc = score(h, spot), ty = windType(h.windDir, h.windKn, spot.facing), known = isNum(h.windKn);
     return '<div class="hero-card">' +
       '<div><div class="lbl">' + t('lbl_wave') + '</div><div class="big">' + fmt(h.waveH, 1) + ' <small>m</small></div>' +
-      '<div class="kv">' + fmt(swellP(h), 0, ' s') + '</div><div class="kv m">' + fmt(energyKj(h), 0) + ' kJ</div></div>' +
+      '<div class="kv">' + fmt(shownP(h), 0, ' s') + '</div><div class="kv m">' + fmt(energyKj(h), 0) + ' kJ</div></div>' +
       dial('lbl_swell', swellDir(h), spot.swell, fmt(swellH(h), 1, 'm') + ' ' + compass(swellDir(h)), isNum(h.swell2H) ? '2: ' + fmt(h.swell2H, 1, 'm') + ' ' + fmt(h.swell2P, 0, 's') : '') +
       dial('lbl_wind', h.windDir, spot.wind, known ? fmt(kmh(h.windKn), 0) + ' km/h ' + compass(h.windDir) : '-', known ? t('lbl_gust') + ' ' + fmt(kmh(h.gustKn), 0) + ' · <span style="color:' + windColor(ty) + '">' + t('wind_' + ty) + '</span>' : '') +
       '<div class="score"><div class="lbl">' + ({ es: 'Puntuación', en: 'Score', fr: 'Note', de: 'Wertung' }[lang] || 'Score') + '</div><div class="circle" style="background:' + scoreColor(sc) + '">' + sc + '</div><div class="word" style="color:' + scoreColor(sc) + '">' + t(ratingKey(sc)) + '</div></div>' +
@@ -283,7 +286,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
       const sc = score(h, spot), ty = windType(h.windDir, h.windKn, spot.facing);
       const px = isNum(h.waveH) ? Math.max(8, Math.round(h.waveH / maxH * 72)) : 4;
       cols += '<div class="col"><div class="cell bar"><b>' + fmt(h.waveH, 1) + '</b><span class="b" style="height:' + px + 'px;background:' + scoreColor(sc) + '">' + sc + '</span></div>' +
-        '<div class="cell">' + fmt(swellP(h), 0) + '</div><div class="cell muted">' + fmt(energyKj(h), 0) + '</div>' +
+        '<div class="cell">' + fmt(shownP(h), 0) + '</div><div class="cell muted">' + fmt(energyKj(h), 0) + '</div>' +
         '<div class="cell wind">' + (isNum(h.windKn) ? arrow(h.windDir, 15, windColor(ty)) + '<span style="color:' + windColor(ty) + '">' + fmt(kmh(h.windKn), 0) + '</span>' : '-') + '</div>' +
         '<div class="cell muted">' + h.hour + '</div></div>';
     });
