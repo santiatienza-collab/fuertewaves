@@ -230,7 +230,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
   }
   const scoreColor = (s) => (s <= 3 ? '#EF9A9A' : s <= 6 ? '#FFE082' : '#A5D6A7');
   const windColor = (ty) => ({ offshore: '#66BB6A', cross: '#FFCA28', onshore: '#EF5350', calm: '#81C784' }[ty]);
-  const ratingKey = (s) => (s <= 3 ? 'rating_poor' : s <= 5 ? 'rating_fair' : s <= 7 ? 'rating_good' : 'rating_great');
+  const ratingKey = (s) => (s <= 3 ? 'rating_poor' : s <= 5 ? 'rating_fair' : s === 6 ? 'rating_good' : s <= 8 ? 'rating_vgood' : 'rating_great');
 
   /* ------------------------------------------------------------------ piezas de interfaz */
   function arrow(dirFrom, size, color) {
