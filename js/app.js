@@ -147,9 +147,11 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
   function adjustForSpot(fc, s) {
     return fc.map((h) => {
       const k1 = exposure(swellDir(h), s), k2 = exposure(h.swell2Dir, s), o = Object.assign({}, h);
-      if (isNum(o.waveH)) o.waveH *= k1;
-      if (isNum(o.swellH)) o.swellH *= k1;
-      if (isNum(o.swell2H)) o.swell2H *= k2;
+      const sh = s.shelter || 1, cap = s.pcap || 99;   // spots muy resguardados (dunas, bahias): menos altura y periodo corto
+      if (isNum(o.waveH)) o.waveH *= k1 * sh;
+      if (isNum(o.swellH)) o.swellH *= k1 * sh;
+      if (isNum(o.swell2H)) o.swell2H *= k2 * sh;
+      ['waveP', 'swellP', 'swell2P'].forEach((k) => { if (isNum(o[k])) o[k] = Math.min(o[k], cap); });
       return o;
     });
   }
