@@ -133,11 +133,9 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
   // periodo dominante mostrado (el del oleaje total, como en otras webs de surf); si falta, el del swell principal
   const shownP = (h) => (isNum(h.waveP) ? h.waveP : swellP(h));
   const swellP = (h) => (isNum(h.swellP) ? h.swellP : h.waveP);
-  /* Energia total: suma de la de cada tren de olas (swell principal + secundario). Un swell largo secundario aporta mucha. */
+  /* Energia (kJ por metro de frente): oleaje TOTAL (altura y periodo dominante, los mismos que se muestran). */
   function energyKj(h) {
-    const parts = [[swellH(h), swellP(h)], [h.swell2H, h.swell2P]].filter((c) => isNum(c[0]) && isNum(c[1]));
-    if (parts.length && isNum(h.swellH)) return 1.9625 * parts.reduce((t, c) => t + c[0] * c[0] * c[1] * c[1], 0);
-    const a = isNum(h.waveH) ? h.waveH : swellH(h), p = swellP(h);
+    const a = isNum(h.waveH) ? h.waveH : swellH(h), p = shownP(h);
     return isNum(a) && isNum(p) ? 1.9625 * a * a * p * p : NaN;
   }
   function windType(dir, kn, facing) {
