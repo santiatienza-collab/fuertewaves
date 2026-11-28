@@ -22,6 +22,8 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
   };
 
   /* ------------------------------------------------------------------ utilidades */
+  const KMH = 1.852;   // el modelo trabaja en nudos; se muestra en km/h
+  const kmh = (kn) => (typeof kn === 'number' && !isNaN(kn) ? kn * KMH : NaN);
   const isNum = (x) => typeof x === 'number' && !isNaN(x);
   const fmt = (v, d = 1, unit = '') => (isNum(v) ? v.toFixed(d) + unit : '-');
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -265,7 +267,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
       '<div><div class="lbl">' + t('lbl_wave') + '</div><div class="big">' + fmt(h.waveH, 1) + ' <small>m</small></div>' +
       '<div class="kv">' + fmt(swellP(h), 0, ' s') + '</div><div class="kv m">' + fmt(energyKj(h), 0) + ' kJ</div></div>' +
       dial('lbl_swell', swellDir(h), spot.swell, fmt(swellH(h), 1, 'm') + ' ' + compass(swellDir(h)), isNum(h.swell2H) ? '2: ' + fmt(h.swell2H, 1, 'm') + ' ' + fmt(h.swell2P, 0, 's') : '') +
-      dial('lbl_wind', h.windDir, spot.wind, known ? fmt(h.windKn, 0) + ' kn ' + compass(h.windDir) : '-', known ? t('lbl_gust') + ' ' + fmt(h.gustKn, 0) + ' · <span style="color:' + windColor(ty) + '">' + t('wind_' + ty) + '</span>' : '') +
+      dial('lbl_wind', h.windDir, spot.wind, known ? fmt(kmh(h.windKn), 0) + ' km/h ' + compass(h.windDir) : '-', known ? t('lbl_gust') + ' ' + fmt(kmh(h.gustKn), 0) + ' · <span style="color:' + windColor(ty) + '">' + t('wind_' + ty) + '</span>' : '') +
       '<div class="score"><div class="lbl">' + ({ es: 'Puntuación', en: 'Score', fr: 'Note', de: 'Wertung' }[lang] || 'Score') + '</div><div class="circle" style="background:' + scoreColor(sc) + '">' + sc + '</div><div class="word" style="color:' + scoreColor(sc) + '">' + t(ratingKey(sc)) + '</div></div>' +
       '<div class="legend"><i></i>' + t('dial_legend') + '</div></div>';
   }
@@ -275,14 +277,14 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     const d = days[Math.min(dayIdx, days.length - 1)];
     const hs = hours.filter((h) => h.day === d);
     const maxH = Math.max(1.5, ...hs.map((h) => (isNum(h.waveH) ? h.waveH : 0)));
-    let l = '<div class="lcol"><div class="cell bar">m</div><div class="cell">s</div><div class="cell">kJ</div><div class="cell wind">kn</div><div class="cell">h</div></div>';
+    let l = '<div class="lcol"><div class="cell bar">m</div><div class="cell">s</div><div class="cell">kJ</div><div class="cell wind">km/h</div><div class="cell">h</div></div>';
     let cols = '';
     hs.forEach((h) => {
       const sc = score(h, spot), ty = windType(h.windDir, h.windKn, spot.facing);
       const px = isNum(h.waveH) ? Math.max(8, Math.round(h.waveH / maxH * 72)) : 4;
       cols += '<div class="col"><div class="cell bar"><b>' + fmt(h.waveH, 1) + '</b><span class="b" style="height:' + px + 'px;background:' + scoreColor(sc) + '">' + sc + '</span></div>' +
         '<div class="cell">' + fmt(swellP(h), 0) + '</div><div class="cell muted">' + fmt(energyKj(h), 0) + '</div>' +
-        '<div class="cell wind">' + (isNum(h.windKn) ? arrow(h.windDir, 15, windColor(ty)) + '<span style="color:' + windColor(ty) + '">' + fmt(h.windKn, 0) + '</span>' : '-') + '</div>' +
+        '<div class="cell wind">' + (isNum(h.windKn) ? arrow(h.windDir, 15, windColor(ty)) + '<span style="color:' + windColor(ty) + '">' + fmt(kmh(h.windKn), 0) + '</span>' : '-') + '</div>' +
         '<div class="cell muted">' + h.hour + '</div></div>';
     });
     return '<h3>' + t('forecast') + '</h3><div class="chips" id="daychips">' +
@@ -451,7 +453,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     const m = state.muni;
     let html = '';
     const storm = state.fc && state.fc.filter((h) => h.time >= nowHour()).find((h) => h.cape > 800 || h.precip > 2 || h.gustKn > 35);
-    if (storm) html += '<div class="storm">⚠️ ' + t('storm_warn', dayLabel(storm.day), storm.hour, fmt(storm.gustKn, 0), fmt(storm.precip, 1), fmt(storm.cape, 0)) + '</div>';
+    if (storm) html += '<div class="storm">⚠️ ' + t('storm_warn', dayLabel(storm.day), storm.hour, fmt(kmh(storm.gustKn), 0), fmt(storm.precip, 1), fmt(storm.cape, 0)) + '</div>';
     html += '<div class="chips" id="munis">' + ALLM.map((x) => '<button class="chip' + (x.name === m.name ? ' on' : '') + '" data-muni="' + esc(x.name) + '">' + esc(x.name) + '</button>').join('') + '</div>';
     html += '<div class="card" id="days"><div class="loading">' + t('loading') + '</div></div><p class="small muted">' + t('five_day') + '</p>';
     el.innerHTML = html;
@@ -460,7 +462,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
       if (state.muni !== m) return;
       $('#days').innerHTML = '<div class="days">' + d.map((x) => {
         const w = WX[x.code] || WX[3];
-        return '<div class="day"><div class="d">' + dayShort(x.date) + '</div><div class="e">' + w[0] + '</div><div class="l">' + t(w[1]) + '</div><div class="t">' + Math.round(x.tMax) + '°/' + Math.round(x.tMin) + '°</div><div class="w">' + Math.round(x.wind) + ' kn</div>' + (x.precip >= 0.1 ? '<div class="r">' + x.precip.toFixed(1) + ' mm</div>' : '') + '</div>';
+        return '<div class="day"><div class="d">' + dayShort(x.date) + '</div><div class="e">' + w[0] + '</div><div class="l">' + t(w[1]) + '</div><div class="t">' + Math.round(x.tMax) + '°/' + Math.round(x.tMin) + '°</div><div class="w">' + Math.round(x.wind * KMH) + ' km/h</div>' + (x.precip >= 0.1 ? '<div class="r">' + x.precip.toFixed(1) + ' mm</div>' : '') + '</div>';
       }).join('') + '</div>';
     } catch (e) { $('#days').innerHTML = errHTML(e); }
   }
