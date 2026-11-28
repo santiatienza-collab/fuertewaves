@@ -135,6 +135,25 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     const d = angDiff(dir, facing);
     return d < 60 ? 'onshore' : d > 120 ? 'offshore' : 'cross';
   }
+  /* El modelo de oleaje (NOAA GFS Wave, rejilla ~18 km) da el MISMO valor para spots cercanos. Aqui se ajusta la altura
+     por exposicion del spot: cuanto mas alineado esta el swell con la ventana ideal del spot y con su orientacion, mas llega. */
+  function exposure(dir, s) {
+    if (!isNum(dir)) return 0.8;
+    const d = angDiff(dir, s.swell);
+    let k = d <= 30 ? 1 : d <= 60 ? 1 - (d - 30) / 30 * 0.2 : d <= 90 ? 0.8 - (d - 60) / 30 * 0.25 : Math.max(0.3, 0.55 - (d - 90) / 90 * 0.25);
+    if (angDiff(dir, s.facing) > 105) k *= 0.6;   // llega de espaldas a la costa
+    return k;
+  }
+  function adjustForSpot(fc, s) {
+    return fc.map((h) => {
+      const k1 = exposure(swellDir(h), s), k2 = exposure(h.swell2Dir, s), o = Object.assign({}, h);
+      if (isNum(o.waveH)) o.waveH *= k1;
+      if (isNum(o.swellH)) o.swellH *= k1;
+      if (isNum(o.swell2H)) o.swell2H *= k2;
+      return o;
+    });
+  }
+
   /* marea normalizada (0 baja .. 1 alta) en la hora h, a partir de los 3 dias de marea; null si no hay dato */
   function tideNorm(time) {
     const td = state.td;
@@ -519,7 +538,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     closeMenu(); renderSelect(); renderPanel(); renderCams(); renderWeather();
     const [fc, td] = await Promise.allSettled([getForecast(s), getTides(s)]);
     if (state.spot !== s) return;
-    if (fc.status === 'fulfilled') state.fc = fc.value; else state.fcErr = fc.reason;
+    if (fc.status === 'fulfilled') state.fc = adjustForSpot(fc.value, s); else state.fcErr = fc.reason;
     if (td.status === 'fulfilled') state.td = td.value; else state.td = { times: [], levels: [], events: [] };
     renderPanel(); renderWeather();
   }
