@@ -1,4 +1,4 @@
-/* FuerteWaves web: previsión de surf de Fuerteventura (oleaje NOAA GFS Wave, viento/tiempo ECMWF IFS vía Open-Meteo). */
+/* FuerteWaves web: previsión de surf de Fuerteventura (oleaje NOAA GFS Wave, viento/tiempo NOAA GFS vía Open-Meteo). */
 (function () {
   'use strict';
 
@@ -80,7 +80,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
         w = (await getJSON(
           'https://api.open-meteo.com/v1/forecast?latitude=' + spot.lat + '&longitude=' + spot.lon +
           '&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation,cape' +
-          '&models=ecmwf_ifs025&forecast_days=7&timezone=' + TZ + '&wind_speed_unit=kn')).hourly;
+          '&models=gfs_seamless&forecast_days=7&timezone=' + TZ + '&wind_speed_unit=kn')).hourly;
       } catch (e) { w = null; }   // si el viento falla, se muestra igualmente el oleaje
       const idx = new Map(); if (w) w.time.forEach((x, i) => idx.set(x, i));
       return m.time.map((time, i) => {
@@ -99,6 +99,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     return raw.map((h) => {
       const o = { time: h.time, day: h.time.slice(0, 10), hour: h.time.slice(11, 13) };
       Object.keys(h).forEach((k) => { if (k !== 'time') o[k] = num(h[k]); });
+      if (isNum(o.gustKn) && isNum(o.windKn) && o.gustKn < o.windKn) o.gustKn = o.windKn;   // la racha nunca es menor que el viento medio
       return o;
     });
   }
@@ -122,7 +123,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     return cached('dl:' + m.name, 60 * 60e3, async () => {
       const d = (await getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + m.lat + '&longitude=' + m.lon +
         '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max' +
-        '&models=ecmwf_ifs025&forecast_days=5&timezone=' + TZ + '&wind_speed_unit=kn')).daily;
+        '&models=gfs_seamless&forecast_days=5&timezone=' + TZ + '&wind_speed_unit=kn')).daily;
       return d.time.map((date, i) => ({ date, code: d.weather_code[i], tMax: d.temperature_2m_max[i], tMin: d.temperature_2m_min[i], precip: d.precipitation_sum[i], wind: d.wind_speed_10m_max[i] }));
     });
   }
