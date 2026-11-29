@@ -476,10 +476,10 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
     $('#cams').innerHTML = (far ? '<p class="note" style="grid-column:1/-1">' + ({ es: 'Webcams disponibles solo en Fuerteventura (a más de 80 km de este spot).', en: 'Webcams are only available for Fuerteventura (80+ km from this spot).', fr: 'Webcams disponibles uniquement à Fuerteventura (à plus de 80 km de ce spot).', de: 'Webcams nur für Fuerteventura verfügbar (über 80 km von diesem Spot).' }[lang] || '') + '</p>' : '') + list.map((c, i) => {
       const page = 'https://www.fuerteventuraplayas.com/' + (lang === 'es' ? 'es' : 'en') + '/webcams/' + c.slug + '/';
       const km = distKm(s.lat, s.lon, c.lat, c.lon);
-      const frame = c.media
-        ? '<div class="frame" data-play="' + esc(c.media) + '" data-title="' + esc(c.name) + '" style="background-image:url(' + c.img + ')" role="button" tabindex="0" aria-label="' + esc(c.name) + '"><span class="play"><i></i></span><span class="tag">' + km.toFixed(0) + ' km</span></div>'
-        : '<a class="frame" href="' + page + '" target="_blank" rel="noopener" style="display:block;background-image:url(' + c.img + ')"><span class="nostream">' + t('cams_site_only') + '</span><span class="tag">' + km.toFixed(0) + ' km</span></a>';
-      return '<article class="card cam' + (i < 2 ? ' near' : '') + '">' + frame + '<button type="button" class="camx" data-full aria-label="Fullscreen">⤢</button>' + '<h3>' + (i === 0 ? '★ ' : '') + esc(c.name) + '</h3><a href="' + page + '" target="_blank" rel="noopener">' + t('cams_open') + '</a></article>';
+      // El reproductor de fuerteventuraplayas.com no admite incrustarse desde otros dominios (muestra "Copyright violation"),
+      // asi que cada camara abre su pagina oficial en una pestana nueva.
+      const frame = '<a class="frame" href="' + page + '" target="_blank" rel="noopener" style="display:block;background-image:url(' + c.img + ')" aria-label="' + esc(c.name) + '"><span class="play"><i></i></span><span class="tag">' + km.toFixed(0) + ' km</span></a>';
+      return '<article class="card cam' + (i < 2 ? ' near' : '') + '">' + frame + '<h3>' + (i === 0 ? '★ ' : '') + esc(c.name) + '</h3><a href="' + page + '" target="_blank" rel="noopener">' + t('cams_open') + '</a></article>';
     }).join('');
   }
 
