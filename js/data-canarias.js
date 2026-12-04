@@ -55,3 +55,10 @@ const MUNIS_EXTRA = [
   SPOTS.forEach((s) => { if (WIND[s.id] !== undefined) s.wind = WIND[s.id]; });
 })();
 SPOTS.forEach((s) => { if (s.id === 'izquierda-alemanes') s.wind = 157; });   // igual que la Derecha de Alemanes (S-SE)
+
+/* Swell ideal (direccion de la que viene): la orientacion del spot, girada hasta 40 grados (los del oeste) hacia el NO-N (330),
+   que es el oleaje dominante en Canarias, en los spots que miran al norte u oeste. */
+(function () {
+  const SWELL = {"playa-esquinzo-tindaya":310,"derecha-alemanes":335,"izquierda-alemanes":335,"bristol":340,"el-hierro":350,"flag-beach":30,"lobos-puertito":330,"bajo-del-medio":340,"majanicho":340,"punta-ballena":330,"los-lagos":330,"piedra-playa":330,"playa-del-castillo":330,"el-cotillo-izquierda":320,"el-cotillo-derecha":320,"la-concha":310,"ajuy":310,"esquinzo":170,"playa-del-viejo-rey":320,"la-pared":330,"costa-calma":120,"sotavento":120,"playa-del-matorral":180,"playa-barca":200,"cofete":240,"punta-jandia":250,"tarajalejo":120,"gran-tarajal":110,"pozo-negro":90,"el-burro":30,"quemao":330,"la-santa":330,"famara":330,"reducto":110,"confital":330,"cicer":320,"sardina":330,"pozo-izquierdo":90,"playa-ingles":180,"medano":180,"americas":220,"punta-brava":330,"bajamar":330,"socorro":0,"almaciga":40,"cancajos":90,"tazacorte":310,"valle-gran-rey":240,"playa-santiago":180,"pozo-salud":110,"tamaduste":0};
+  SPOTS.forEach((s) => { if (SWELL[s.id] !== undefined) s.swell = SWELL[s.id]; });
+})();
