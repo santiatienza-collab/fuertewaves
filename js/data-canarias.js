@@ -65,7 +65,7 @@ SPOTS.forEach((s) => { if (s.id === 'izquierda-alemanes') s.wind = 157; });   //
 
 /* Correcciones de ubicacion: La Gomera, El Hierro y La Palma (coordenadas de OpenStreetMap) */
 (function () {
-  const UPD = {"valle-gran-rey":{"name":"La Puntilla (Valle Gran Rey)","lat":28.0896,"lon":-17.3396},"playa-santiago":{"lat":28.0297,"lon":-17.1918},"pozo-salud":{"lat":27.7562,"lon":-18.1044,"facing":270,"swell":310,"wind":90},"tamaduste":{"lat":27.825,"lon":-17.8952}};
+  const UPD = {"valle-gran-rey":{"name":"La Puntilla (Valle Gran Rey)","lat":28.0896,"lon":-17.3396},"playa-santiago":{"lat":28.0297,"lon":-17.1918},"pozo-salud":{"lat":27.7562,"lon":-18.1044,"facing":270,"swell":310,"wind":90},"tamaduste":{"lat":27.825,"lon":-17.8952},"socorro":{"lat":28.3253,"lon":-16.3627,"facing":95,"swell":45,"wind":275}};
   SPOTS.forEach((s) => { if (UPD[s.id]) Object.assign(s, UPD[s.id]); });
   SPOTS.push(Object.assign({"id":"playa-nogales","name":"Playa Los Nogales","zone":"Este (Puntallana)","lat":28.76,"lon":-17.7402,"facing":60,"exp":["beginner","intermediate"],"type":"beach","bottom":"sand_rock","tide":"mid","swell":60,"wave":"left_right","min":0.8,"max":2.5,"wind":240,"from":10,"to":3,"shelter":0.7,"pcap":11}, { island: 'La Palma' }));
 })();
