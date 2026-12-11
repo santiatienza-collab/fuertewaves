@@ -62,3 +62,10 @@ SPOTS.forEach((s) => { if (s.id === 'izquierda-alemanes') s.wind = 157; });   //
   const SWELL = {"playa-esquinzo-tindaya":310,"derecha-alemanes":335,"izquierda-alemanes":335,"bristol":340,"el-hierro":350,"flag-beach":30,"lobos-puertito":330,"bajo-del-medio":340,"majanicho":340,"punta-ballena":330,"los-lagos":330,"piedra-playa":330,"playa-del-castillo":330,"el-cotillo-izquierda":320,"el-cotillo-derecha":320,"la-concha":310,"ajuy":310,"esquinzo":170,"playa-del-viejo-rey":320,"la-pared":330,"costa-calma":120,"sotavento":120,"playa-del-matorral":180,"playa-barca":200,"cofete":240,"punta-jandia":250,"tarajalejo":120,"gran-tarajal":110,"pozo-negro":90,"el-burro":30,"quemao":330,"la-santa":330,"famara":330,"reducto":110,"confital":330,"cicer":320,"sardina":330,"pozo-izquierdo":90,"playa-ingles":180,"medano":180,"americas":220,"punta-brava":330,"bajamar":330,"socorro":0,"almaciga":40,"cancajos":90,"tazacorte":310,"valle-gran-rey":240,"playa-santiago":180,"pozo-salud":110,"tamaduste":0};
   SPOTS.forEach((s) => { if (SWELL[s.id] !== undefined) s.swell = SWELL[s.id]; });
 })();
+
+/* Correcciones de ubicacion: La Gomera, El Hierro y La Palma (coordenadas de OpenStreetMap) */
+(function () {
+  const UPD = {"valle-gran-rey":{"name":"La Puntilla (Valle Gran Rey)","lat":28.0896,"lon":-17.3396},"playa-santiago":{"lat":28.0297,"lon":-17.1918},"pozo-salud":{"lat":27.7562,"lon":-18.1044,"facing":270,"swell":310,"wind":90},"tamaduste":{"lat":27.825,"lon":-17.8952}};
+  SPOTS.forEach((s) => { if (UPD[s.id]) Object.assign(s, UPD[s.id]); });
+  SPOTS.push(Object.assign({"id":"playa-nogales","name":"Playa Los Nogales","zone":"Este (Puntallana)","lat":28.76,"lon":-17.7402,"facing":60,"exp":["beginner","intermediate"],"type":"beach","bottom":"sand_rock","tide":"mid","swell":60,"wave":"left_right","min":0.8,"max":2.5,"wind":240,"from":10,"to":3,"shelter":0.7,"pcap":11}, { island: 'La Palma' }));
+})();
